@@ -4,6 +4,6 @@
 # a differently-named profile.
 - insert:
     - id: dshx
-      name: dshx
+      name: '@why913/dshx'
       config:
         profile: web

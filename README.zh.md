@@ -11,7 +11,7 @@
 - 自带 SKILL.md，装上之后 dsh 里的 agent 自己就会用这个工具
 
 ```sh
-npm install -g dshx
+npm install -g @why913/dshx
 
 # 加一个本地服务器
 dshx mcp add everything -- npx -y @modelcontextprotocol/server-everything
@@ -35,13 +35,13 @@ dsh 的 MCP 客户端本身不错（stdio / streamable-http、断线重连都有
 ## 安装
 
 ```sh
-npm install -g dshx
+npm install -g @why913/dshx
 ```
 
 想让 dsh 里的 agent 也能直接调（获得 `mcp_add` 等 5 个原生工具）：
 
 ```sh
-dsh plugin --profile web add dshx
+dsh plugin --profile web add @why913/dshx
 ```
 
 推荐再装个 skill，agent 遇到 MCP 相关的活会主动想起用 dshx：

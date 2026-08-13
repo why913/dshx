@@ -7,7 +7,7 @@ English | [中文](README.zh.md)
 Manage MCP servers with one command — with a dry-run connection check before anything is written, secret-safe config output, and one-shot migration from your existing Claude Code / Codex setup. Ships with a `SKILL.md` so the dsh agent itself knows how to use it.
 
 ```sh
-npm install -g dshx
+npm install -g @why913/dshx
 
 dshx mcp add everything -- npx -y @modelcontextprotocol/server-everything
 # 连接测试 everything … 通过（2133ms，发现 13 个工具: echo, get-env, …）
@@ -34,13 +34,13 @@ Real-world import run on a machine with 12 servers across Claude Code and Codex 
 ## Install
 
 ```sh
-npm install -g dshx        # CLI
+npm install -g @why913/dshx        # CLI
 ```
 
 Optional — mount it as a dsh plugin too, so the agent gets `mcp_add` / `mcp_list` / `mcp_remove` / `mcp_test` / `mcp_import` as native tools:
 
 ```sh
-dsh plugin --profile web add dshx
+dsh plugin --profile web add @why913/dshx
 ```
 
 Recommended — install the skill so the agent reaches for dshx on its own:
@@ -86,11 +86,11 @@ Shared flags:
 
 ## As a dsh plugin
 
-Mounted via `dsh plugin add dshx`, the agent gets five native tools (`mcp_list`, `mcp_add`, `mcp_remove`, `mcp_test`, `mcp_import`) with the same guarantees — so "connect me to the GitHub MCP server" is something the agent can just do, test included. Configure the target profile on the plugin row:
+Mounted via `dsh plugin --profile web add @why913/dshx`, the agent gets five native tools (`mcp_list`, `mcp_add`, `mcp_remove`, `mcp_test`, `mcp_import`) with the same guarantees — so "connect me to the GitHub MCP server" is something the agent can just do, test included. Configure the target profile on the plugin row:
 
 ```yaml
 - id: dshx
-  name: dshx
+  name: '@why913/dshx'
   config:
     profile: web
 ```
