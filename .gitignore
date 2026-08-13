@@ -2,3 +2,11 @@ node_modules/
 .test-home/
 *.tgz
 .DS_Store
+
+# 本地工具生成的目录，与项目无关
+.codegraph/
+.playwright-mcp/
+.codex/
+.claude/
+.vscode/
+.idea/
