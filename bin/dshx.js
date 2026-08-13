@@ -9,25 +9,36 @@ import {
 } from '../lib/core.js'
 import { testServer } from '../lib/connect-test.js'
 import { importAll } from '../lib/import.js'
+import {
+  listSkills, addSkill, removeSkill, updateSkill, discoverClaudeSkills, importClaudeSkills,
+} from '../lib/skills.js'
+import { discoverMemory, importMemory, targetPath } from '../lib/memory.js'
 
 const HELP = `dshx — DeepSeek Harness 的伴随 CLI
 
-用法:
+MCP 服务器:
   dshx mcp add <name> -- <command> [args...]     添加本地 stdio 服务器
   dshx mcp add --transport http <name> <url>     添加远程 streamable-http 服务器
   dshx mcp list                                  列出已管理的服务器
   dshx mcp rm <name>                             删除服务器
   dshx mcp test <name>                           连接测试（不改配置）
-  dshx mcp import [--from claude|codex|all]      从 Claude Code / Codex 一键迁移
+  dshx mcp import [--yes]                        从 Claude Code / Codex 一键迁移
+
+Skill:
+  dshx skill list                                列出 ~/.dsh/skills 里的 skill（含体检）
+  dshx skill add <owner/repo[/子目录] | 本地路径>  安装 skill（记录来源，供 update）
+  dshx skill rm <name>                           删除 dshx 装的 skill
+  dshx skill update <name>                       按来源记录重新拉取
+  dshx skill import [--yes]                      从 Claude Code 的 skills 目录迁移
+
+记忆:
+  dshx memory import [--yes]                     把 CC/Codex 全局记忆迁到 $DSH_HOME/AGENTS.md
 
 通用选项:
-  --profile <name>   目标 profile（默认 web）
-  --global           写入 $DSH_HOME/cordis.patch.yml（所有 profile 生效）
-  --env KEY=$VAR     环境变量（$VAR 形式写成 !!js 引用，密钥不进文件）
-  --header 'K: V'    http 请求头（值同样支持 $VAR）
-  --timeout <ms>     连接测试超时（默认 30000）
-  --no-test          跳过写入前的连接测试
-  --force            覆盖同名服务器
+  --profile <name>   目标 profile（默认 web）      --global    写到所有 profile 共用层
+  --env KEY=$VAR     环境变量引用（密钥不进文件）    --header 'K: V'  http 请求头
+  --timeout <ms>     连接测试超时（默认 30000）     --no-test   跳过连接测试
+  --force            覆盖同名                      --agents    skill 装到 ~/.agents/skills
 `
 
 function splitKv(pairs, sep = '=') {
@@ -61,18 +72,23 @@ async function main() {
       force: { type: 'boolean', default: false },
       from: { type: 'string', default: 'all' },
       yes: { type: 'boolean', default: false },
+      agents: { type: 'boolean', default: false },
+      only: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
     },
   })
   const [group, command, ...rest] = positionals
   if (values.help || !group) { console.log(HELP); return }
-  if (group !== 'mcp') {
+  if (!['mcp', 'skill', 'memory'].includes(group)) {
     console.log(HELP)
-    throw new Error(`未知命令组: ${group}（目前支持: mcp）`)
+    throw new Error(`未知命令组: ${group}（支持: mcp / skill / memory）`)
   }
   const scope = { profile: values.profile, global: values.global }
   const timeoutMs = values.timeout ? Number(values.timeout) : 30000
   const runTest = !values['no-test']
+
+  if (group === 'skill') { await skillMain(command, rest, values); return }
+  if (group === 'memory') { await memoryMain(command, values); return }
 
   if (command === 'add') {
     const [name, maybeUrl] = rest
@@ -168,6 +184,79 @@ async function main() {
 
   console.log(HELP)
   throw new Error(`未知命令: ${command}`)
+}
+
+async function skillMain(command, rest, values) {
+  const opts = { force: values.force, agents: values.agents }
+
+  if (command === 'list') {
+    const { dir, skills } = await listSkills(opts)
+    if (!skills.length) { console.log(`（${dir} 里还没有 skill）`); return }
+    console.log(`${dir}:`)
+    for (const s of skills) {
+      const badge = s.problems.length ? `⚠ ${s.problems.join('; ')}` : (s.source ? `[dshx: ${s.source}${s.commit ? '@' + s.commit.slice(0, 7) : ''}]` : '')
+      console.log(`  ${s.name ?? s.dirName}\t${(s.description ?? '').slice(0, 60)}\t${badge}`)
+    }
+    return
+  }
+
+  if (command === 'add') {
+    const [source] = rest
+    if (!source) throw new Error('用法: dshx skill add <owner/repo[/子目录] | 本地路径>')
+    const r = await addSkill(source, opts)
+    console.log(`已安装 ${r.name} → ${r.dest}`)
+    console.log('dsh 的 skills 目录是热监听的，立即生效，不用重启。')
+    return
+  }
+
+  if (command === 'rm' || command === 'remove') {
+    const [name] = rest
+    if (!name) throw new Error('用法: dshx skill rm <name>')
+    const r = await removeSkill(name, opts)
+    console.log(`已删除 ${r.dir}`)
+    return
+  }
+
+  if (command === 'update') {
+    const [name] = rest
+    if (!name) throw new Error('用法: dshx skill update <name>')
+    const r = await updateSkill(name, opts)
+    if (!r.updated) console.log(`${name} 已是最新（${r.commit?.slice(0, 7) ?? 'local'}）`)
+    else console.log(`已更新 ${r.name}${r.oldCommit ? `（${r.oldCommit.slice(0, 7)} → ${r.commit.slice(0, 7)}）` : ''}`)
+    return
+  }
+
+  if (command === 'import') {
+    const found = await discoverClaudeSkills()
+    if (!found.length) { console.log('没在 ~/.claude/skills 或 ./.claude/skills 里发现 skill。'); return }
+    console.log(`发现 ${found.length} 个 Claude Code skill：`)
+    for (const s of found) {
+      const badge = s.problems.length ? `⚠ ${s.problems.join('; ')}` : `${s.sizeKb}KB`
+      console.log(`  [${s.source}] ${s.name ?? s.dirName}\t${badge}`)
+    }
+    if (!values.yes) { console.log('\n加 --yes 执行迁移（有 ⚠ 的会跳过；同名的加 --force 才覆盖）。'); return }
+    const results = await importClaudeSkills(opts)
+    for (const r of results) console.log(`  ${r.name}: ${r.status === 'ok' ? '已迁移' : `跳过（${r.reason}）`}`)
+    console.log(`\n完成：${results.filter((r) => r.status === 'ok').length} 个迁移，${results.filter((r) => r.status !== 'ok').length} 个跳过。skills 目录热监听，立即生效。`)
+    return
+  }
+
+  throw new Error(`未知命令: skill ${command ?? ''}（支持 list/add/rm/update/import）`)
+}
+
+async function memoryMain(command, values) {
+  if (command !== 'import') throw new Error('用法: dshx memory import [--yes] [--only claude-global,codex-global]')
+  const found = await discoverMemory()
+  if (!found.length) { console.log('没发现可迁移的全局记忆（~/.claude/CLAUDE.md、~/.codex/AGENTS.md 都不存在）。'); return }
+  console.log('发现以下全局记忆：')
+  for (const s of found) console.log(`  [${s.id}] ${s.label}（${s.chars} 字符）`)
+  console.log(`目标: ${targetPath()}（写入带标记的段落，重跑只更新自己的段，不碰你手写的内容）`)
+  console.log('提示: 项目级 CLAUDE.md 不用迁——dsh 本来就直接认。')
+  if (!values.yes) { console.log('\n加 --yes 执行。'); return }
+  const only = values.only ? values.only.split(',') : undefined
+  const r = await importMemory({ only })
+  for (const s of r.imported) console.log(`  已写入 [${s.id}]（${s.chars} 字符）`)
+  console.log(`完成 → ${r.target}`)
 }
 
 main().catch((e) => {

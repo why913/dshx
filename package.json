@@ -1,6 +1,6 @@
 {
   "name": "@why913/dshx",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The missing companion CLI for DeepSeek Harness (dsh): manage MCP servers with one command — add/list/remove/test with dry-run connection checks, plus one-shot import from Claude Code / Codex. Also mounts as a dsh plugin so the agent can manage MCP itself. | dsh 缺失的那把瑞士军刀：一条命令管理 MCP 服务器，写入前连接自检，一键从 Claude Code / Codex 迁移；同时可作为 dsh 插件让 agent 自助接入。",
   "type": "module",
   "main": "index.js",

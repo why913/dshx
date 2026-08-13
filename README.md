@@ -4,7 +4,7 @@ English | [中文](README.zh.md)
 
 **The missing companion CLI for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`).**
 
-Manage MCP servers with one command — with a dry-run connection check before anything is written, secret-safe config output, and one-shot migration from your existing Claude Code / Codex setup. Ships with a `SKILL.md` so the dsh agent itself knows how to use it.
+Manage MCP servers, skills, and agent memory with one command — dry-run connection checks before anything is written, secret-safe config output, and one-shot migration of your existing Claude Code / Codex setup (MCP servers, skills, and global memory). Ships with a `SKILL.md` so the dsh agent itself knows how to use it.
 
 ```sh
 npm install -g @why913/dshx
@@ -60,9 +60,19 @@ dshx mcp add --transport http <name> <url>     add a remote streamable-http serv
 dshx mcp list                                  list managed servers
 dshx mcp rm <name>                             remove a server
 dshx mcp test <name>                           dry-run handshake + tool listing
-dshx mcp import [--from claude|codex|all]      discover servers in existing configs
-dshx mcp import --yes                          …and migrate the reachable ones
+dshx mcp import [--yes]                        migrate servers from Claude Code / Codex
+
+dshx skill list                                list skills with validity checks
+dshx skill add <owner/repo[/subdir] | path>    install a SKILL.md package (source + commit recorded)
+dshx skill rm <name>                           remove a dshx-installed skill
+dshx skill update <name>                       re-fetch from the recorded source
+dshx skill import [--yes]                      migrate skills from ~/.claude/skills
+
+dshx memory import [--yes]                     migrate ~/.claude/CLAUDE.md + ~/.codex/AGENTS.md
+                                               into $DSH_HOME/AGENTS.md (idempotent marker blocks)
 ```
+
+Notes: the skills directory is hot-watched by dsh, so `skill add`/`import` take effect immediately. Project-level CLAUDE.md needs no migration — dsh reads it natively.
 
 Shared flags:
 
@@ -97,8 +107,7 @@ Mounted via `dsh plugin --profile web add @why913/dshx`, the agent gets five nat
 
 ## Roadmap
 
-- `dshx skill add/list/rm/update` — install SKILL.md packages from GitHub into `~/.dsh/skills` (dsh's skill format is Claude Code-compatible), with recorded source commits for updates
-- `dshx memory import` — migrate CLAUDE.md / agent memory files into dsh's `AGENTS.md` chain
+- Skill/memory management as model-facing plugin tools (`skill_add`, `memory_import`, …)
 - OAuth-authenticated MCP servers (see [dsh-mcp-manager](https://github.com/hyqhyq3/dsh-mcp-manager) for a Web-UI approach)
 
 ## Compatibility

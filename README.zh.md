@@ -2,12 +2,13 @@
 
 [English](README.md) | 中文
 
-给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）配的命令行小工具，专治 MCP 配置难用：
+给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）配的命令行小工具，MCP、skill、记忆一把抓：
 
 - 一条命令增删 MCP 服务器，不用再手改 `cordis.patch.yml`
 - 写入前先真连一次，连不上的直接拒绝，坏配置进不了文件
 - API Key 走环境变量引用，不会明文留在配置里
-- `import` 一键把 Claude Code / Codex 里配好的 MCP 全部搬过来
+- skill 从 GitHub 一条命令装，记住来源 commit，能一键更新
+- `import` 三件套：把 Claude Code / Codex 的 MCP、skill、全局记忆全部搬过来
 - 自带 SKILL.md，装上之后 dsh 里的 agent 自己就会用这个工具
 
 ```sh
@@ -60,9 +61,18 @@ dshx mcp add --transport http <name> <url>     加远程 streamable-http 服务�
 dshx mcp list                                  列出已配置的服务器
 dshx mcp rm <name>                             删除
 dshx mcp test <name>                           只测连接，不改配置
-dshx mcp import                                看看能从 Claude Code / Codex 搬哪些
-dshx mcp import --yes                          真搬（逐个测试，通过才写）
+dshx mcp import [--yes]                        从 Claude Code / Codex 搬 MCP
+
+dshx skill list                                列出 skill（顺带体检格式问题）
+dshx skill add <owner/repo[/子目录] | 本地路径>  从 GitHub 或本地装 skill
+dshx skill rm <name>                           删（只删自己装的，--force 才删别的）
+dshx skill update <name>                       按记录的来源重新拉取
+dshx skill import [--yes]                      从 ~/.claude/skills 搬 skill
+
+dshx memory import [--yes]                     把 CC/Codex 全局记忆搬进 $DSH_HOME/AGENTS.md
 ```
+
+说明：skills 目录 dsh 是热监听的，装完立即生效；项目里的 CLAUDE.md 不用搬，dsh 本来就认。记忆迁移写的是带标记的段落，重跑只更新自己写的段，不动你手写的内容。
 
 常用参数：
 
@@ -85,8 +95,7 @@ dshx mcp import --yes                          真搬（逐个测试，通过才
 
 ## 路线图
 
-- `dshx skill add/list/rm/update`：从 GitHub 装 SKILL.md 包到 `~/.dsh/skills`（dsh 的 skill 格式和 Claude Code 基本兼容），记录来源 commit，支持更新
-- `dshx memory import`：把 CLAUDE.md / agent 记忆迁到 dsh 的 AGENTS.md
+- skill / memory 的插件工具形态（让 agent 也能直接调 `skill_add`、`memory_import`）
 - OAuth 认证的 MCP 服务器（Web UI 方案可以看 [dsh-mcp-manager](https://github.com/hyqhyq3/dsh-mcp-manager)）
 
 ## 说明
