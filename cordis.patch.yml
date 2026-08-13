@@ -1,0 +1,9 @@
+# dshx bundle layer: mounts the MCP manager tools (mcp_list / mcp_add /
+# mcp_remove / mcp_test / mcp_import). The `profile` config names the patch
+# file the tools write to; override this row in your profile patch if you run
+# a differently-named profile.
+- insert:
+    - id: dshx
+      name: dshx
+      config:
+        profile: web
