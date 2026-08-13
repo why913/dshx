@@ -194,7 +194,8 @@ async function skillMain(command, rest, values) {
     if (!skills.length) { console.log(`（${dir} 里还没有 skill）`); return }
     console.log(`${dir}:`)
     for (const s of skills) {
-      const badge = s.problems.length ? `⚠ ${s.problems.join('; ')}` : (s.source ? `[dshx: ${s.source}${s.commit ? '@' + s.commit.slice(0, 7) : ''}]` : '')
+      const marks = [...(s.problems.length ? [`✗ ${s.problems.join('; ')}`] : []), ...(s.warnings?.length ? [`⚠ ${s.warnings.join('; ')}`] : [])]
+      const badge = marks.length ? marks.join(' ') : (s.source ? `[dshx: ${s.source}${s.commit ? '@' + s.commit.slice(0, 7) : ''}]` : '')
       console.log(`  ${s.name ?? s.dirName}\t${(s.description ?? '').slice(0, 60)}\t${badge}`)
     }
     return
@@ -231,10 +232,10 @@ async function skillMain(command, rest, values) {
     if (!found.length) { console.log('没在 ~/.claude/skills 或 ./.claude/skills 里发现 skill。'); return }
     console.log(`发现 ${found.length} 个 Claude Code skill：`)
     for (const s of found) {
-      const badge = s.problems.length ? `⚠ ${s.problems.join('; ')}` : `${s.sizeKb}KB`
+      const badge = s.problems.length ? `✗ ${s.problems.join('; ')}` : `${s.sizeKb}KB${s.warnings?.length ? ' ⚠ ' + s.warnings.join('; ') : ''}`
       console.log(`  [${s.source}] ${s.name ?? s.dirName}\t${badge}`)
     }
-    if (!values.yes) { console.log('\n加 --yes 执行迁移（有 ⚠ 的会跳过；同名的加 --force 才覆盖）。'); return }
+    if (!values.yes) { console.log('\n加 --yes 执行迁移（✗ 的会跳过，⚠ 的照装；同名的加 --force 才覆盖）。'); return }
     const results = await importClaudeSkills(opts)
     for (const r of results) console.log(`  ${r.name}: ${r.status === 'ok' ? '已迁移' : `跳过（${r.reason}）`}`)
     console.log(`\n完成：${results.filter((r) => r.status === 'ok').length} 个迁移，${results.filter((r) => r.status !== 'ok').length} 个跳过。skills 目录热监听，立即生效。`)
