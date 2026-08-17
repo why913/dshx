@@ -1,6 +1,6 @@
 {
   "name": "@why913/dshx",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "DeepSeek Harness（dsh）的 MCP / Skill / 记忆管理工具：写入前先连接自检，连不上不写；从 Claude Code / Codex 一键迁移；可装成 dsh 插件，在 Web 里用 /mcp 命令和卡片操作。",
   "type": "module",
   "main": "index.js",
