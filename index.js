@@ -3,12 +3,17 @@
  * MCP servers on request ("帮我接一下 xxx") — with the same dry-run test and
  * idempotency as the CLI. Config changes take effect on the next dsh reload;
  * the tools say so in their results instead of restarting anything.
+ *
+ * dsh-tools is a peerDependency, never a dependency: it keys its tool registry
+ * and scheduler off unique `Symbol(...)`s, so a second copy installed inside a
+ * profile would hand the agent loop symbols the host does not recognise.
  */
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import Schema from '@deepseek-ai/schemastery'
 import { addServer, listServers, removeServer } from './lib/core.js'
 import { testServer } from './lib/connect-test.js'
 import { importAll } from './lib/import.js'
+import { createMcpCommandDefinition } from './lib/mcp-command.js'
 
 export const name = 'dshx'
 export const inject = ['tools']
@@ -23,6 +28,12 @@ export function apply(ctx, config) {
   const note = '配置已写入；重启 dsh 或重载 profile 后生效。'
 
   const text = (value) => [{ type: 'text', text: value }]
+
+  // Human-facing slash command. Keep `commands` optional so compositions that
+  // only expose model tools can still load the plugin.
+  ctx.inject(['commands'], (commandCtx) => {
+    commandCtx.commands.register(createMcpCommandDefinition(scope))
+  })
 
   ctx.tools.register(defineTool({
     name: 'mcp_list',
@@ -45,8 +56,8 @@ export function apply(ctx, config) {
       command: { type: 'string', description: 'stdio only: executable to spawn' },
       args: { type: 'array', items: { type: 'string' }, description: 'stdio only: arguments' },
       url: { type: 'string', description: 'streamable-http only: server URL' },
-      env: { type: 'object', description: 'stdio env vars; "$VARNAME" values become process.env references' },
-      headers: { type: 'object', description: 'http headers; "$VARNAME" values become process.env references' },
+      env: { type: 'object', additionalProperties: true, description: 'stdio env vars; "$VARNAME" values become process.env references' },
+      headers: { type: 'object', additionalProperties: true, description: 'http headers; "$VARNAME" values become process.env references' },
       force: { type: 'boolean', description: 'Replace an existing server of the same name' },
       skipTest: { type: 'boolean', description: 'Write without the dry-run connection test' },
     },

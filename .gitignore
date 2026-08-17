@@ -8,5 +8,6 @@ node_modules/
 .playwright-mcp/
 .codex/
 .claude/
+.superpowers/
 .vscode/
 .idea/
